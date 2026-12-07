@@ -522,7 +522,7 @@ impl Dock {
         }
     }
 
-    /// Reserva la franja inferior (las ventanas maximizadas no quedan debajo) y coloca la ventana.
+    /// Registra la barra (sin reservar franja) y coloca la ventana sobre las demás.
     fn place(&mut self) {
         if self.paused {
             return;
@@ -543,7 +543,8 @@ impl Dock {
             let m = info.rcMonitor;
             let h = (self.size.height * scale).round() as i32;
             let margin = (MARGIN * scale).round() as i32;
-            let thickness = h + 2 * margin;
+            // No se reserva espacio: las ventanas llegan hasta abajo y la cápsula queda por encima de ellas.
+            let thickness = 0;
 
             let mut abd = self.appbar_data();
             abd.uEdge = ABE_BOTTOM;
@@ -2259,6 +2260,10 @@ const ID_FULL: usize = 500;
 const ID_TIPS: usize = 501;
 const ID_24H: usize = 502;
 const ID_CENTER: usize = 503;
+const ID_TASKMGR: usize = 550;
+const ID_TASKBAR_SETTINGS: usize = 551;
+const ID_DESKTOP: usize = 552;
+const ID_WINX: usize = 553;
 const ID_START_PICK: usize = 510;
 const ID_START_RESET: usize = 511;
 const ID_CAL_PASTE: usize = 520;
@@ -2480,6 +2485,12 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
             add(menu, ID_CLAUDE_PAGE, "Ver uso en claude.ai", false);
             separator(menu);
         }
+        // Lo mismo que ofrece la barra de Windows, arriba del todo.
+        add(menu, ID_TASKMGR, "Administrador de tareas", false);
+        add(menu, ID_TASKBAR_SETTINGS, "Configuración de la barra de tareas", false);
+        add(menu, ID_DESKTOP, "Mostrar el escritorio", false);
+        add(menu, ID_WINX, "Más opciones de Windows (Win+X)", false);
+        separator(menu);
 
         let themes = submenu(menu, "Tema");
         for (i, (id, name)) in config::THEMES.iter().enumerate() {
@@ -2559,6 +2570,10 @@ fn menu_command(hwnd: HWND, cmd: usize) {
         ID_QUIT => unsafe {
             let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
         },
+        ID_TASKMGR => open_url("taskmgr.exe"),
+        ID_TASKBAR_SETTINGS => open_url("ms-settings:taskbar"),
+        ID_DESKTOP => send_win(Some(VIRTUAL_KEY(b'D' as u16))),
+        ID_WINX => send_win(Some(VIRTUAL_KEY(b'X' as u16))),
         ID_CLAUDE_PAGE => open_url("https://claude.ai/settings/usage"),
         ID_START_PICK => {
             if let Some(path) = pick_image(hwnd) {

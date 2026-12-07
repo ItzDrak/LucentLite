@@ -16,7 +16,8 @@ y sus ideas para ocultar y restaurar la barra de Windows de forma segura.
     categorías propias (*Más visitado* de Brave, juegos de Steam…), abrir la app y cerrar sus ventanas.
   - En Inicio, el menú de Win+X.
   - En red, volumen o batería, y en el reloj, los accesos a su configuración.
-  - En un espacio libre o en una tarjeta, el menú del dock (temas, widgets…).
+  - En un espacio libre o en una tarjeta, el Administrador de tareas, la configuración de la barra de tareas,
+    mostrar el escritorio, el menú de Win+X y el menú del dock (temas, widgets…).
 - **Bandeja del sistema real**: los íconos originales de cada app, con su propio menú del clic derecho, su acción del
   clic izquierdo y doble clic, y su tooltip, igual que la bandeja de Windows. Los que Windows muestra junto al reloj
   (Configuración > Barra de tareas) van al lado del `^`; el resto, en el panel del `^`. Desde el menú del dock,
@@ -28,13 +29,18 @@ y sus ideas para ocultar y restaurar la barra de Windows de forma segura.
   defecto), *Desenfoque* o *Esmerilado* (si los efectos de transparencia de Windows están apagados, estos dos se
   ven como vidrio ahumado sin desenfoque, porque Windows no permite desenfocar), 4 tamaños, 8 colores de acento, imagen propia para el botón de Inicio, ancho completo
   o ajustado, tooltips y reloj de 24 h. Todo se guarda en `%APPDATA%\LucentLite\config.json`.
-- Las ventanas maximizadas se detienen encima del dock, y el dock se esconde en juegos y videos a pantalla completa.
+- El dock flota sobre las ventanas, que llegan hasta el borde inferior de la pantalla, y se esconde en juegos y videos a pantalla completa.
 
 ### Cómo recibe los íconos de la bandeja
 
 Igual que RetroBar: el dock crea su propia ventana `Shell_TrayWnd`, que es donde las apps mandan sus íconos, y le
 reenvía todo a Explorer. Así la barra de Windows sigue al día: al salir del dock (o si se cae), los íconos siguen ahí.
 Las apps que no vuelven a registrar su ícono al arrancar el dock aparecen la próxima vez que lo actualizan.
+
+## Cambios en 0.2.1
+
+- El dock ya no reserva espacio: las ventanas ocupan toda la pantalla y él queda por encima.
+- El clic derecho en un espacio libre o en una tarjeta incluye las opciones de la barra de Windows.
 
 ## Cambios en 0.2.0
 

@@ -1,6 +1,6 @@
 [package]
 name = "lucent-lite"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Dock flotante liviano que reemplaza la barra de tareas de Windows 11 (Rust nativo, sin WebView)"
 license = "MIT"
