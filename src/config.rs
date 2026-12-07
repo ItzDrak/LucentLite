@@ -166,6 +166,7 @@ pub struct Theme {
 }
 
 pub const THEMES: &[(&str, &str)] = &[
+    ("system", "Tono del sistema"),
     ("liquid-glass", "Vidrio líquido"),
     ("matte-glass", "Vidrio mate"),
     ("white", "Blanco escarcha"),
@@ -190,6 +191,9 @@ pub const GLASS: &[(&str, &str)] = &[
 
 /// Tema con el modo de vidrio elegido aplicado (solo afecta a los temas de vidrio).
 pub fn theme_for(cfg: &Config) -> Theme {
+    if cfg.theme == "system" {
+        return system_theme(crate::sys::system_light());
+    }
     let mut t = theme(&cfg.theme);
     if matches!(cfg.theme.as_str(), "liquid-glass" | "matte-glass") {
         match cfg.glass.as_str() {
@@ -239,6 +243,15 @@ fn matte(tile: u32, light: bool) -> Theme {
         light,
         menu: rgba(tile, 1.0),
     }
+}
+
+/// Fondo opaco que sigue el modo claro u oscuro de Windows, con los contornos de las tarjetas.
+fn system_theme(light: bool) -> Theme {
+    let mut t = matte(if light { 0xf3f3f3 } else { 0x050506 }, light);
+    let line = if light { rgba(0, 0.12) } else { rgba(0xffffff, 0.14) };
+    t.border = line;
+    t.card_border = line;
+    t
 }
 
 pub fn theme(id: &str) -> Theme {

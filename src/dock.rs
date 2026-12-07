@@ -14,8 +14,8 @@ use windows::Win32::Foundation::{HGLOBAL, HWND, LPARAM, LRESULT, POINT, RECT, WP
 use windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap;
 use windows::Win32::Graphics::Dwm::{
-    DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
-    DWMWCP_DONOTROUND,
+    DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND,
 };
 use windows::Win32::Graphics::Gdi::{
     BeginPaint, ClientToScreen, CreateRoundRectRgn, DeleteObject, EndPaint, GetMonitorInfoW, InvalidateRect, MonitorFromPoint,
@@ -312,10 +312,12 @@ fn apply_backdrop(hwnd: HWND, backdrop: Backdrop, light: bool) {
     unsafe {
         let dark: i32 = if light { 0 } else { 1 };
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark as *const _ as _, 4);
-        let corner = DWMWCP_DONOTROUND;
+        // El desenfoque ignora la región de la ventana: ahí las esquinas las redondea DWM (sin su borde, que
+        // ya lo dibuja el dock).
+        let corner = if backdrop == Backdrop::None { DWMWCP_DONOTROUND } else { DWMWCP_ROUND };
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &corner as *const _ as _, 4);
-        let margins = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
-        let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
+        let no_border: u32 = 0xFFFF_FFFE; // DWMWA_COLOR_NONE
+        let _ = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &no_border as *const _ as _, 4);
         let Ok(user32) = GetModuleHandleW(w!("user32.dll")) else { return };
         let Some(proc_) = GetProcAddress(user32, PCSTR(b"SetWindowCompositionAttribute\0".as_ptr())) else { return };
         let set: SetWca = std::mem::transmute(proc_);
@@ -333,6 +335,9 @@ fn apply_backdrop(hwnd: HWND, backdrop: Backdrop, light: bool) {
             size: std::mem::size_of::<AccentPolicy>(),
         };
         set(hwnd, &mut data);
+        // Va después del efecto: al quitar el desenfoque, Windows pierde la transparencia y el dock queda negro.
+        let margins = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
+        let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
     }
 }
 
@@ -400,6 +405,8 @@ impl Dock {
         self.accent = self.cfg.accent_color();
         self.fonts = None;
         apply_backdrop(self.hwnd, self.theme.backdrop, self.theme.light);
+        // Al cambiar de modo hay que volver a poner o quitar el recorte.
+        self.region = (0, 0);
         theme_menus(self.hwnd, self.theme.light);
         self.start_bmp = if self.cfg.start_image.is_empty() {
             None
@@ -553,11 +560,14 @@ impl Dock {
             self.x = m.left + ((m.right - m.left) - self.w) / 2;
             self.y = band.bottom - margin - h;
             let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), self.x, self.y, self.w, self.h, SWP_NOACTIVATE);
-            // Cápsula: las esquinas se recortan con una región (también recorta el desenfoque de Windows).
+            // Cápsula sin desenfoque: las esquinas se recortan con una región. Con desenfoque no puede haber región,
+            // porque anula el redondeado de DWM.
             if self.region != (self.w, self.h) {
-                let r = (self.size.radius * scale * 2.0).round() as i32;
-                let rgn = CreateRoundRectRgn(0, 0, self.w + 1, self.h + 1, r, r);
-                SetWindowRgn(self.hwnd, Some(rgn), true);
+                let rgn = (self.theme.backdrop == Backdrop::None).then(|| {
+                    let r = (self.size.radius * scale * 2.0).round() as i32;
+                    CreateRoundRectRgn(0, 0, self.w + 1, self.h + 1, r, r)
+                });
+                SetWindowRgn(self.hwnd, rgn, true);
                 self.region = (self.w, self.h);
             }
         }
@@ -1079,7 +1089,8 @@ impl Dock {
         let g = &self.gfx;
         let t = &self.theme;
         let (w, h) = (self.w as f32, self.h as f32);
-        let radius = self.s(self.size.radius);
+        // Con desenfoque, el radio es el de las esquinas de DWM (8 px lógicos).
+        let radius = self.s(if t.backdrop == Backdrop::None { self.size.radius } else { 8.0 });
 
         // Cápsula de vidrio.
         g.glass(rect(0.0, 0.0, w, h), radius, t.surface, t.border, t.sheen);

@@ -219,6 +219,24 @@ pub fn transparency_enabled() -> bool {
     v != 0
 }
 
+/// Modo claro de Windows para la barra de tareas (Configuración > Personalización > Colores).
+pub fn system_light() -> bool {
+    let mut v = 0u32;
+    let mut size = 4u32;
+    unsafe {
+        let _ = RegGetValueW(
+            HKEY_CURRENT_USER,
+            windows::core::w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+            windows::core::w!("SystemUsesLightTheme"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some(&mut v as *mut _ as *mut _),
+            Some(&mut size),
+        );
+    }
+    v != 0
+}
+
 // ------------------------------------------------------------------------------------------ batería
 
 /// (porcentaje, cargando). `None` en equipos sin batería.
