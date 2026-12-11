@@ -63,6 +63,9 @@ use crate::widgets::{self, ClaudeState, ClaudeStatus, MediaCmd, MediaState, WM_D
 const WM_MOUSELEAVE: u32 = 0x02A3;
 const WM_APPBAR: u32 = WM_APP + 1;
 const WM_TOGGLE_PAUSE: u32 = WM_APP + 2;
+mod preview;
+use preview::{Preview, TIMER_PREVIEW_HIDE, TIMER_PREVIEW_SHOW};
+
 const TIMER_CLOCK: usize = 1;
 const TIMER_REFRESH: usize = 2;
 const TIMER_SYS: usize = 3;
@@ -177,6 +180,7 @@ struct TrayPanel {
 
 struct Dock {
     hwnd: HWND,
+    preview: Preview,
     gfx: Gfx,
     cfg: Config,
     theme: Theme,
@@ -392,6 +396,21 @@ impl Dock {
         self.cfg.widgets.iter().filter_map(|w| W::parse(w)).collect()
     }
 
+    /// Lleva el tema a Windows (si está activado). "Tono del sistema" devuelve los colores propios del usuario.
+    fn push_system_colors(&self) {
+        if !self.cfg.system_colors {
+            return;
+        }
+        if self.cfg.theme == "system" {
+            crate::syscolor::restore();
+            return;
+        }
+        // Los temas de color (Cobalto, Púrpura…) tiñen también Inicio; los de vidrio y los neutros usan el acento.
+        let colored = matches!(self.cfg.theme.as_str(), "cobalt" | "purple" | "teal" | "rose" | "orange" | "cerulean");
+        let accent = if colored { self.theme.surface } else { self.accent };
+        crate::syscolor::apply(self.theme.light, accent, colored);
+    }
+
     fn apply_config(&mut self) {
         self.theme = config::theme_for(&self.cfg);
         // Con los efectos de transparencia de Windows apagados, el desenfoque sale negro: se usa vidrio ahumado
@@ -522,7 +541,7 @@ impl Dock {
         }
     }
 
-    /// Registra la barra (sin reservar franja) y coloca la ventana sobre las demás.
+    /// Reserva la franja inferior (las ventanas maximizadas no quedan debajo) y coloca la ventana.
     fn place(&mut self) {
         if self.paused {
             return;
@@ -543,8 +562,8 @@ impl Dock {
             let m = info.rcMonitor;
             let h = (self.size.height * scale).round() as i32;
             let margin = (MARGIN * scale).round() as i32;
-            // No se reserva espacio: las ventanas llegan hasta abajo y la cápsula queda por encima de ellas.
-            let thickness = 0;
+            // Sin margen arriba: las ventanas maximizadas llegan hasta la cápsula y no asoma el fondo entre ambas.
+            let thickness = h + margin;
 
             let mut abd = self.appbar_data();
             abd.uEdge = ABE_BOTTOM;
@@ -698,6 +717,7 @@ impl Dock {
             self.layout();
             self.invalidate();
         }
+        self.preview_sync();
     }
 
     fn schedule_refresh(&self) {
@@ -1612,9 +1632,12 @@ impl Dock {
         }
         let pressed = self.pressed.is_some();
         let target = match self.hover {
-            Some(Action::App(i)) if self.cfg.tooltips && !pressed => {
-                self.apps.get(i).map(|a| (TipKey::App(i), a.name.clone()))
-            }
+            // Con ventanas abiertas, el nombre ya sale en la vista previa.
+            Some(Action::App(i)) if self.cfg.tooltips && !pressed => self
+                .apps
+                .get(i)
+                .filter(|a| !(self.cfg.previews && !a.windows.is_empty()))
+                .map(|a| (TipKey::App(i), a.name.clone())),
             Some(Action::TrayIcon(id)) if !pressed => match self.tray_tip(id) {
                 Some((tip, false)) => Some((TipKey::Tray(id), tip)),
                 _ => None,
@@ -1809,6 +1832,7 @@ impl Dock {
         }
         self.paused = paused;
         self.tray_close();
+        self.hide_preview();
         unsafe {
             if paused {
                 let _ = ShowWindow(self.tip, SW_HIDE);
@@ -1911,6 +1935,7 @@ impl Dock {
                     self.tray_hover_changed(tray_id);
                     self.invalidate();
                     self.update_tooltip();
+                    self.preview_hover_changed();
                 }
                 (done, After::Nothing)
             }
@@ -1921,11 +1946,17 @@ impl Dock {
                 self.pressed = None;
                 self.invalidate();
                 self.update_tooltip();
+                self.preview_hover_changed();
                 (done, After::Nothing)
             }
             WM_LBUTTONDOWN => {
                 self.fg_at_down = apps::foreground();
                 self.pressed = self.hit_at(loword(lparam), hiword(lparam));
+                self.hide_preview();
+                if self.pressed.is_none() {
+                    // Clic en una zona vacía: el dock toma el foco y ninguna ventana queda activa, como la barra de Windows.
+                    let _ = unsafe { SetForegroundWindow(self.hwnd) };
+                }
                 if let Some(Action::TrayIcon(id)) = self.pressed {
                     self.tray_mouse(id, WM_LBUTTONDOWN);
                 }
@@ -2019,6 +2050,7 @@ impl Dock {
                         }
                         self.refresh_apps();
                     }
+                    TIMER_PREVIEW_SHOW | TIMER_PREVIEW_HIDE => self.preview_timer(wparam.0),
                     TIMER_SYS => {
                         self.cpu.sample();
                         self.ram = sys::ram_percent();
@@ -2260,6 +2292,8 @@ const ID_FULL: usize = 500;
 const ID_TIPS: usize = 501;
 const ID_24H: usize = 502;
 const ID_CENTER: usize = 503;
+const ID_SYSCOLORS: usize = 504;
+const ID_PREVIEWS: usize = 505;
 const ID_TASKMGR: usize = 550;
 const ID_TASKBAR_SETTINGS: usize = 551;
 const ID_DESKTOP: usize = 552;
@@ -2502,6 +2536,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
                 add(glass, ID_GLASS + i, name, cfg.glass == *id);
             }
         }
+        add(menu, ID_SYSCOLORS, "Aplicar el tema también a Windows", cfg.system_colors);
         let sizes = submenu(menu, "Tamaño");
         for (i, (id, name)) in config::SIZES.iter().enumerate() {
             add(sizes, ID_SIZE + i, name, cfg.size == *id);
@@ -2531,6 +2566,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         add(menu, ID_CENTER, "Apps centradas", cfg.center_apps);
         add(menu, ID_FULL, "Ancho completo", cfg.full_width);
         add(menu, ID_TIPS, "Mostrar nombres al pasar el mouse", cfg.tooltips);
+        add(menu, ID_PREVIEWS, "Vista previa de las ventanas", cfg.previews);
         add(menu, ID_24H, "Reloj de 24 horas", cfg.clock_24h);
         separator(menu);
         add(menu, ID_CFG_OPEN, "Abrir archivo de configuración", false);
@@ -2623,6 +2659,8 @@ fn menu_command(hwnd: HWND, cmd: usize) {
                     ID_TIPS => d.cfg.tooltips = !d.cfg.tooltips,
                     ID_24H => d.cfg.clock_24h = !d.cfg.clock_24h,
                     ID_CENTER => d.cfg.center_apps = !d.cfg.center_apps,
+                    ID_SYSCOLORS => d.cfg.system_colors = !d.cfg.system_colors,
+                    ID_PREVIEWS => d.cfg.previews = !d.cfg.previews,
                     ID_START_RESET => d.cfg.start_image.clear(),
                     ID_CAL_REMOVE => d.cfg.calendar_ics.clear(),
                     ID_CFG_RELOAD => {
@@ -2633,6 +2671,13 @@ fn menu_command(hwnd: HWND, cmd: usize) {
                     _ => return,
                 }
                 d.save_and_apply();
+                let colors = (ID_THEME..ID_THEME + config::THEMES.len()).contains(&cmd)
+                    || (ID_ACCENT..ID_ACCENT + config::ACCENTS.len()).contains(&cmd);
+                if cmd == ID_SYSCOLORS && !d.cfg.system_colors {
+                    crate::syscolor::restore();
+                } else if colors || cmd == ID_SYSCOLORS {
+                    d.push_system_colors();
+                }
             });
         }
     }
@@ -2754,6 +2799,7 @@ pub fn run() -> Result<()> {
 
         let dock = Dock {
             hwnd,
+            preview: Preview { hwnd: preview::create_window()?, ..Default::default() },
             gfx: Gfx::new()?,
             theme: config::theme_for(&cfg),
             size: config::size(&cfg.size),
@@ -2833,6 +2879,10 @@ pub fn run() -> Result<()> {
             d.refresh_apps();
             d.apply_config();
             d.schedule_clock();
+            // Primera vez con la opción activada: Windows toma el tema actual.
+            if d.cfg.system_colors && d.cfg.theme != "system" && !crate::syscolor::applied() {
+                d.push_system_colors();
+            }
         });
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         let _ = RegisterShellHookWindow(hwnd);

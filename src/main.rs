@@ -13,6 +13,7 @@ mod net;
 mod notify;
 mod popup;
 mod sys;
+mod syscolor;
 mod taskbar;
 mod tray;
 mod widgets;

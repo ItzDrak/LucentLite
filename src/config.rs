@@ -32,6 +32,10 @@ pub struct Config {
     /// además de lo que diga Windows (Configuración > Barra de tareas).
     pub tray_show: Vec<String>,
     pub tray_hide: Vec<String>,
+    /// `true`: el tema también se aplica a Windows (modo claro u oscuro, acento, color de Inicio).
+    pub system_colors: bool,
+    /// `true`: al pasar el mouse por una app abierta se ven sus ventanas en miniatura.
+    pub previews: bool,
 }
 
 impl Default for Config {
@@ -50,6 +54,8 @@ impl Default for Config {
             tooltips: true,
             tray_show: Vec::new(),
             tray_hide: Vec::new(),
+            system_colors: true,
+            previews: true,
         }
     }
 }
