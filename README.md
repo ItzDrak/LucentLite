@@ -44,6 +44,10 @@ Igual que RetroBar: el dock crea su propia ventana `Shell_TrayWnd`, que es donde
 reenvía todo a Explorer. Así la barra de Windows sigue al día: al salir del dock (o si se cae), los íconos siguen ahí.
 Las apps que no vuelven a registrar su ícono al arrancar el dock aparecen la próxima vez que lo actualizan.
 
+## Cambios en 0.2.3
+
+- La vista previa muestra también el contenido de las ventanas minimizadas, no solo el ícono de la app.
+
 ## Cambios en 0.2.2
 
 - El dock vuelve a reservar su espacio: las ventanas llegan hasta él, sin quedar por debajo.
