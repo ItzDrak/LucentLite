@@ -9,6 +9,7 @@ mod autostart;
 mod config;
 mod dock;
 mod gfx;
+mod installer;
 mod jumplist;
 mod net;
 mod notify;
@@ -45,6 +46,12 @@ fn main() {
     if std::env::args().any(|a| a == "--restore") {
         taskbar::init();
         taskbar::show_native();
+        return;
+    }
+
+    let name = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
+    if name.is_some_and(|n| n.starts_with("instalar")) {
+        installer::run();
         return;
     }
 

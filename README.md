@@ -102,6 +102,11 @@ D:\LucentLite\target\release\lucent-lite.exe --restore
 
 Volver a abrir el dock también la repara.
 
+## Instalar
+
+Abrí `dist\instalar-lucentlite.exe`: descarga la última versión a `%LOCALAPPDATA%\Programs\LucentLite`, pregunta si
+debe iniciar con Windows y la abre.
+
 ## Usarlo en otro ordenador (portable)
 
 No necesita instalación: copiá `dist\lucent-lite.exe` (unos 680 KB) a cualquier carpeta y abrilo. La configuración se

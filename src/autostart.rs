@@ -1,6 +1,6 @@
 //! "Iniciar con Windows": un valor en la clave Run del usuario (no hace falta ser administrador).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use windows::Win32::System::Registry::REG_SZ;
 
@@ -29,6 +29,12 @@ pub fn enabled() -> bool {
 }
 
 pub fn set(on: bool) {
+    if let Ok(exe) = std::env::current_exe() {
+        set_for(&exe, on);
+    }
+}
+
+pub fn set_for(exe: &Path, on: bool) {
     // Al activar o desactivar se quitan los accesos directos, para que quede una sola forma de arranque.
     for p in shortcuts() {
         let _ = std::fs::remove_file(p);
@@ -37,7 +43,6 @@ pub fn set(on: bool) {
         delete(RUN, NAME);
         return;
     }
-    let Ok(exe) = std::env::current_exe() else { return };
     let data: Vec<u8> = crate::apps::wide(&format!("\"{}\"", exe.display())).iter().flat_map(|c| c.to_le_bytes()).collect();
     write(RUN, NAME, REG_SZ.0, &data);
 }

@@ -17,7 +17,7 @@ fn newer(manifest: &str, current: &str) -> Option<usize> {
 }
 
 /// Windows no deja sobrescribir un .exe en uso, pero sí renombrarlo.
-fn install(exe: &Path, data: &[u8]) -> std::io::Result<()> {
+pub(crate) fn install(exe: &Path, data: &[u8]) -> std::io::Result<()> {
     let (new, old) = (exe.with_extension("exe.new"), exe.with_extension("exe.old"));
     std::fs::write(&new, data)?;
     let _ = std::fs::remove_file(&old);
@@ -31,15 +31,18 @@ fn get(name: &str) -> Option<Vec<u8>> {
     crate::net::get(&format!("{BASE}{name}"), "").filter(|(code, _)| *code == 200).map(|(_, body)| body)
 }
 
-/// `true` si quedó instalada una versión nueva.
-fn check(exe: &Path) -> Option<bool> {
+/// El .exe publicado si es más nuevo que `current`. `None`: no hubo conexión.
+pub(crate) fn fetch(current: &str) -> Option<Option<Vec<u8>>> {
     let manifest = String::from_utf8(get("version.txt")?).ok()?;
-    let Some(size) = newer(&manifest, env!("CARGO_PKG_VERSION")) else { return Some(false) };
+    let Some(size) = newer(&manifest, current) else { return Some(None) };
     let data = get("lucent-lite.exe")?;
     // Una descarga cortada o que todavía no coincide con version.txt no se instala.
-    if data.len() != size || !data.starts_with(b"MZ") {
-        return Some(false);
-    }
+    Some((data.len() == size && data.starts_with(b"MZ")).then_some(data))
+}
+
+/// `true` si quedó instalada una versión nueva.
+fn check(exe: &Path) -> Option<bool> {
+    let Some(data) = fetch(env!("CARGO_PKG_VERSION"))? else { return Some(false) };
     Some(install(exe, &data).is_ok())
 }
 
