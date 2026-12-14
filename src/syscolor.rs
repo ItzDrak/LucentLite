@@ -40,7 +40,7 @@ fn backup_path() -> Option<std::path::PathBuf> {
 }
 
 /// Valor crudo: (tipo, bytes). `None` si no existe.
-fn read(key: &str, name: &str) -> Option<(u32, Vec<u8>)> {
+pub(crate) fn read(key: &str, name: &str) -> Option<(u32, Vec<u8>)> {
     let (k, n) = (wide(key), wide(name));
     unsafe {
         let mut size = 0u32;
@@ -65,7 +65,7 @@ fn read(key: &str, name: &str) -> Option<(u32, Vec<u8>)> {
     }
 }
 
-fn write(key: &str, name: &str, ty: u32, data: &[u8]) {
+pub(crate) fn write(key: &str, name: &str, ty: u32, data: &[u8]) {
     let (k, n) = (wide(key), wide(name));
     unsafe {
         let _ = RegSetKeyValueW(
@@ -83,7 +83,7 @@ fn write_dword(key: &str, name: &str, v: u32) {
     write(key, name, REG_DWORD.0, &v.to_le_bytes());
 }
 
-fn delete(key: &str, name: &str) {
+pub(crate) fn delete(key: &str, name: &str) {
     let (k, n) = (wide(key), wide(name));
     unsafe {
         let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, PCWSTR(k.as_ptr()), PCWSTR(n.as_ptr()));

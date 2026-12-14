@@ -5,6 +5,7 @@
 //! Si algo sale mal: `lucent-lite.exe --restore` repara la barra de Windows.
 
 mod apps;
+mod autostart;
 mod config;
 mod dock;
 mod gfx;

@@ -2300,6 +2300,7 @@ const ID_CENTER: usize = 503;
 const ID_SYSCOLORS: usize = 504;
 const ID_PREVIEWS: usize = 505;
 const ID_UPDATE: usize = 506;
+const ID_AUTOSTART: usize = 507;
 const ID_TASKMGR: usize = 550;
 const ID_TASKBAR_SETTINGS: usize = 551;
 const ID_DESKTOP: usize = 552;
@@ -2573,6 +2574,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         add(menu, ID_FULL, "Ancho completo", cfg.full_width);
         add(menu, ID_TIPS, "Mostrar nombres al pasar el mouse", cfg.tooltips);
         add(menu, ID_PREVIEWS, "Vista previa de las ventanas", cfg.previews);
+        add(menu, ID_AUTOSTART, "Iniciar con Windows", crate::autostart::enabled());
         add(menu, ID_UPDATE, "Actualizar automáticamente", cfg.auto_update);
         add(menu, ID_24H, "Reloj de 24 horas", cfg.clock_24h);
         separator(menu);
@@ -2669,6 +2671,7 @@ fn menu_command(hwnd: HWND, cmd: usize) {
                     ID_SYSCOLORS => d.cfg.system_colors = !d.cfg.system_colors,
                     ID_PREVIEWS => d.cfg.previews = !d.cfg.previews,
                     ID_UPDATE => d.cfg.auto_update = !d.cfg.auto_update,
+                    ID_AUTOSTART => crate::autostart::set(!crate::autostart::enabled()),
                     ID_START_RESET => d.cfg.start_image.clear(),
                     ID_CAL_REMOVE => d.cfg.calendar_ics.clear(),
                     ID_CFG_RELOAD => {

@@ -44,6 +44,10 @@ Igual que RetroBar: el dock crea su propia ventana `Shell_TrayWnd`, que es donde
 reenvía todo a Explorer. Así la barra de Windows sigue al día: al salir del dock (o si se cae), los íconos siguen ahí.
 Las apps que no vuelven a registrar su ícono al arrancar el dock aparecen la próxima vez que lo actualizan.
 
+## Cambios en 0.2.6
+
+- Opción *Iniciar con Windows* en el menú del dock.
+
 ## Cambios en 0.2.5
 
 - Tema nuevo *Rosa brillante*.
@@ -107,12 +111,8 @@ para recuperar tus colores.
 
 ### Que arranque al iniciar sesión
 
-El dock no se agrega solo al inicio de Windows. Se hace una vez por usuario:
-
-1. Guardá el .exe en una carpeta fija (p. ej. `%LOCALAPPDATA%\Programs\LucentLite`).
-2. `Win+R`, escribí `shell:startup` y Enter.
-3. En la carpeta que se abre, creá un acceso directo al .exe (arrastralo con el botón derecho y elegí
-   *Crear iconos de acceso directo aquí*).
+Clic derecho en un espacio libre del dock y marcá *Iniciar con Windows*. Se hace una vez por usuario; conviene
+tener antes el .exe en una carpeta fija (p. ej. `%LOCALAPPDATA%\Programs\LucentLite`).
 
 ## Compilar
 
