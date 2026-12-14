@@ -16,6 +16,7 @@ mod sys;
 mod syscolor;
 mod taskbar;
 mod tray;
+mod update;
 mod widgets;
 
 use std::io::Write;
@@ -63,6 +64,9 @@ fn main() {
         let _ = BufferedPaintInit();
     }
     taskbar::init();
+    if config::Config::load().auto_update {
+        update::start();
+    }
     if let Err(e) = dock::run() {
         log(&format!("error: {e}"));
     }

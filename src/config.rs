@@ -36,6 +36,8 @@ pub struct Config {
     pub system_colors: bool,
     /// `true`: al pasar el mouse por una app abierta se ven sus ventanas en miniatura.
     pub previews: bool,
+    /// `true`: se descargan las versiones nuevas de GitHub.
+    pub auto_update: bool,
 }
 
 impl Default for Config {
@@ -56,6 +58,7 @@ impl Default for Config {
             tray_hide: Vec::new(),
             system_colors: true,
             previews: true,
+            auto_update: true,
         }
     }
 }
@@ -184,6 +187,7 @@ pub const THEMES: &[(&str, &str)] = &[
     ("frost", "Frost"),
     ("rose", "Rosa"),
     ("pastel-pink", "Rosa pastel"),
+    ("bright-pink", "Rosa brillante"),
     ("orange", "Naranja"),
     ("cerulean", "Cerúleo"),
     ("black", "Negro OLED"),
@@ -320,6 +324,15 @@ pub fn theme(id: &str) -> Theme {
             muted: rgba(0x2b0f1a, 0.84),
             faint: rgba(0x2b0f1a, 0.66),
             ..matte(0xf8d3df, true)
+        },
+        // El "Rosa brillante" de Windows. Las tarjetas se oscurecen (no se aclaran) para que el blanco se lea.
+        "bright-pink" => Theme {
+            card: mix(0xea005e, 0x000000, 0.12),
+            card_hover: mix(0xea005e, 0x000000, 0.22),
+            text: rgba(0xffffff, 1.0),
+            muted: rgba(0xffffff, 0.96),
+            faint: rgba(0xffffff, 0.85),
+            ..matte(0xea005e, false)
         },
         "orange" => matte(0xe46731, true),
         "cerulean" => matte(0x137fa8, false),
