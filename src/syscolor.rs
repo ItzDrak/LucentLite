@@ -142,9 +142,11 @@ pub fn applied() -> bool {
     backup_path().is_some_and(|p| p.exists())
 }
 
+/// En otro hilo: avisar a todas las ventanas tarda (hasta 300 ms por cada una que no responde) y el dock no se
+/// repinta mientras tanto.
 fn broadcast() {
-    let area = w!("ImmersiveColorSet");
-    unsafe {
+    std::thread::spawn(|| unsafe {
+        let area = w!("ImmersiveColorSet");
         let _ = SendMessageTimeoutW(
             HWND_BROADCAST,
             WM_SETTINGCHANGE,
@@ -154,7 +156,7 @@ fn broadcast() {
             300,
             None,
         );
-    }
+    });
 }
 
 fn rgb(c: Color) -> (u8, u8, u8) {

@@ -183,6 +183,7 @@ pub const THEMES: &[(&str, &str)] = &[
     ("teal", "Verde azulado"),
     ("frost", "Frost"),
     ("rose", "Rosa"),
+    ("pastel-pink", "Rosa pastel"),
     ("orange", "Naranja"),
     ("cerulean", "Cerúleo"),
     ("black", "Negro OLED"),
@@ -313,6 +314,13 @@ pub fn theme(id: &str) -> Theme {
         "teal" => matte(0x2c6d6c, false),
         "frost" => matte(0xe6e6e6, true),
         "rose" => matte(0xd35077, true),
+        // Texto ciruela casi negro sobre rosa claro: contraste alto también en los textos secundarios.
+        "pastel-pink" => Theme {
+            text: rgba(0x2b0f1a, 1.0),
+            muted: rgba(0x2b0f1a, 0.84),
+            faint: rgba(0x2b0f1a, 0.66),
+            ..matte(0xf8d3df, true)
+        },
         "orange" => matte(0xe46731, true),
         "cerulean" => matte(0x137fa8, false),
         "black" => Theme {

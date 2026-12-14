@@ -407,7 +407,12 @@ impl Dock {
         }
         // Los temas de color (Cobalto, Púrpura…) tiñen también Inicio; los de vidrio y los neutros usan el acento.
         let colored = matches!(self.cfg.theme.as_str(), "cobalt" | "purple" | "teal" | "rose" | "orange" | "cerulean");
-        let accent = if colored { self.theme.surface } else { self.accent };
+        let accent = match self.cfg.theme.as_str() {
+            // El rosa pastel no se lee como acento sobre blanco: Windows usa un rosa más intenso.
+            "pastel-pink" => crate::gfx::rgba(0xa83a62, 1.0),
+            _ if colored => self.theme.surface,
+            _ => self.accent,
+        };
         crate::syscolor::apply(self.theme.light, accent, colored);
     }
 

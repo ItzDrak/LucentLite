@@ -28,7 +28,7 @@ y sus ideas para ocultar y restaurar la barra de Windows de forma segura.
 - **Red, volumen y batería** con los íconos de Windows. Clic: ajustes rápidos. Rueda: volumen. Clic medio: silenciar.
 - **Widgets**: música (con carátula y controles), uso de Claude (sesión y semanal), calendario (con enlace iCal),
   reloj, buscar, CPU, RAM, volumen e idioma del teclado.
-- **Personalización** (clic derecho en un espacio libre del dock): 15 temas (incluido *Tono del sistema*, que sigue el modo claro u oscuro de Windows), vidrio *Cristal* (transparente, por
+- **Personalización** (clic derecho en un espacio libre del dock): 16 temas (incluido *Tono del sistema*, que sigue el modo claro u oscuro de Windows), vidrio *Cristal* (transparente, por
   defecto), *Desenfoque* o *Esmerilado* (si los efectos de transparencia de Windows están apagados, estos dos se
   ven como vidrio ahumado sin desenfoque, porque Windows no permite desenfocar), 4 tamaños, 8 colores de acento, imagen propia para el botón de Inicio, ancho completo
   o ajustado, tooltips y reloj de 24 h. Todo se guarda en `%APPDATA%\LucentLite\config.json`.
@@ -43,6 +43,11 @@ y sus ideas para ocultar y restaurar la barra de Windows de forma segura.
 Igual que RetroBar: el dock crea su propia ventana `Shell_TrayWnd`, que es donde las apps mandan sus íconos, y le
 reenvía todo a Explorer. Así la barra de Windows sigue al día: al salir del dock (o si se cae), los íconos siguen ahí.
 Las apps que no vuelven a registrar su ícono al arrancar el dock aparecen la próxima vez que lo actualizan.
+
+## Cambios en 0.2.4
+
+- Tema nuevo *Rosa pastel*.
+- El dock cambia de color al momento al elegir otro tema (el aviso a Windows ya no lo bloquea).
 
 ## Cambios en 0.2.3
 
@@ -88,7 +93,17 @@ Volver a abrir el dock también la repara.
 
 No necesita instalación: copiá `dist\lucent-lite.exe` (unos 680 KB) a cualquier carpeta y abrilo. La configuración se
 crea sola en `%APPDATA%\LucentLite`. Para quitarlo: `Ctrl+Alt+Shift+R` (o *Salir y restaurar la barra*), borrá el
-.exe y, si querés, esa carpeta de configuración. No se agrega al inicio de Windows ni toca el registro del sistema.
+.exe y, si querés, esa carpeta de configuración. Antes de borrarlo, desactivá *Aplicar el tema también a Windows*
+para recuperar tus colores.
+
+### Que arranque al iniciar sesión
+
+El dock no se agrega solo al inicio de Windows. Se hace una vez por usuario:
+
+1. Guardá el .exe en una carpeta fija (p. ej. `%LOCALAPPDATA%\Programs\LucentLite`).
+2. `Win+R`, escribí `shell:startup` y Enter.
+3. En la carpeta que se abre, creá un acceso directo al .exe (arrastralo con el botón derecho y elegí
+   *Crear iconos de acceso directo aquí*).
 
 ## Compilar
 
