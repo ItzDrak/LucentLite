@@ -8,7 +8,7 @@ use windows::Win32::Graphics::Dwm::{
     DWM_THUMBNAIL_PROPERTIES, DWM_TNP_OPACITY, DWM_TNP_RECTDESTINATION, DWM_TNP_SOURCECLIENTAREAONLY,
     DWM_TNP_VISIBLE,
 };
-use windows::Win32::UI::WindowsAndMessaging::{GetWindowTextW, IsIconic, IsWindow, WM_MBUTTONUP};
+use windows::Win32::UI::WindowsAndMessaging::{GetWindowTextW, IsWindow, WM_MBUTTONUP};
 
 pub(super) const TIMER_PREVIEW_SHOW: usize = 5;
 pub(super) const TIMER_PREVIEW_HIDE: usize = 6;
@@ -184,13 +184,9 @@ impl Dock {
             .collect();
         let ratio: Vec<f32> = thumbs
             .iter()
-            .zip(&wins)
-            .map(|(t, &h)| {
-                let iconic = unsafe { IsIconic(h).as_bool() };
-                match t.filter(|_| !iconic).and_then(|t| unsafe { DwmQueryThumbnailSourceSize(t).ok() }) {
-                    Some(sz) if sz.cx > 0 && sz.cy > 0 => sz.cx as f32 / sz.cy as f32,
-                    _ => 16.0 / 10.0,
-                }
+            .map(|t| match t.and_then(|t| unsafe { DwmQueryThumbnailSourceSize(t).ok() }) {
+                Some(sz) if sz.cx > 0 && sz.cy > 0 => sz.cx as f32 / sz.cy as f32,
+                _ => 16.0 / 10.0,
             })
             .collect();
 
@@ -239,14 +235,13 @@ impl Dock {
                 right: area.left + ((aw + fw) / 2.0) as i32,
                 bottom: area.top + ((ah + fh) / 2.0) as i32,
             };
-            let iconic = unsafe { IsIconic(wins[n]).as_bool() };
             if let Some(t) = thumbs[n] {
                 let props = DWM_THUMBNAIL_PROPERTIES {
                     dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_OPACITY | DWM_TNP_SOURCECLIENTAREAONLY,
                     rcDestination: dest,
                     opacity: 255,
-                    // Minimizada: DWM no tiene imagen, se dibuja el ícono de la app en su lugar.
-                    fVisible: (!iconic).into(),
+                    // Las minimizadas también: DWM conserva su última imagen.
+                    fVisible: true.into(),
                     fSourceClientAreaOnly: false.into(),
                     ..Default::default()
                 };
@@ -355,7 +350,7 @@ impl Dock {
                             g.text("\u{E8BB}", &f.icon_small, xr, ink);
                         }
                         let a = &p.areas[n];
-                        if IsIconic(p.wins[n]).as_bool() || p.thumbs[n].is_none() {
+                        if p.thumbs[n].is_none() {
                             let ar = rect(a.left as f32, a.top as f32, a.right as f32, a.bottom as f32);
                             g.fill_round(ar, 4.0 * s, t.card);
                             if let Some(b) = icon {
